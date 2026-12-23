@@ -1,0 +1,21 @@
+# Отчёты и локальные экспорты
+reports/
+result.json
+chat.json
+messages.json
+export.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Редакторы и ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
