@@ -30,6 +30,38 @@ from .textutil import fmt_dec
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CANDIDATE_NAMES = ("result.json", "chat.json", "messages.json", "export.json")
 
+
+def is_frozen() -> bool:
+    """True, если программа запущена как собранный exe (PyInstaller)."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def app_dir() -> str:
+    """Папка программы: рядом с exe в сборке или корень проекта из исходников."""
+    if is_frozen():
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return PROJECT_ROOT
+
+
+def default_out_dir() -> str:
+    """Куда сохранять отчёты по умолчанию: reports/ рядом с exe или в текущей папке."""
+    if is_frozen():
+        return os.path.join(app_dir(), "reports")
+    return "reports"
+
+
+def search_bases() -> List[str]:
+    """Где искать result.json: рядом с exe и в текущей папке (или cwd + корень проекта)."""
+    if is_frozen():
+        ordered = [app_dir(), os.getcwd()]
+    else:
+        ordered = [os.getcwd(), PROJECT_ROOT]
+    unique: List[str] = []
+    for base in ordered:
+        if base and base not in unique:
+            unique.append(base)
+    return unique
+
 EXAMPLES = """\
 Примеры:
   python main.py result.json --all
@@ -38,6 +70,15 @@ EXAMPLES = """\
   python main.py --demo
   python main.py --demo --all --html --open
   python main.py result.json --list-users
+"""
+
+EXE_EXAMPLES = """\
+Примеры:
+  TelegramProfanityAnalyzer.exe
+  TelegramProfanityAnalyzer.exe result.json --all
+  TelegramProfanityAnalyzer.exe result.json --users "1,3,даша" --html --open
+  TelegramProfanityAnalyzer.exe --demo
+  TelegramProfanityAnalyzer.exe --demo --all --html --open
 """
 
 
@@ -79,7 +120,7 @@ def resolve_export_path(explicit: Optional[str], interactive: bool) -> Optional[
             "  Укажи файл result.json или папку, в которой он лежит."
         )
 
-    for base in (os.getcwd(), PROJECT_ROOT):
+    for base in search_bases():
         for name in CANDIDATE_NAMES:
             path = os.path.join(base, name)
             if os.path.isfile(path):
@@ -113,10 +154,11 @@ def resolve_export_path(explicit: Optional[str], interactive: bool) -> Optional[
 
 
 def build_parser() -> argparse.ArgumentParser:
+    frozen = is_frozen()
     parser = argparse.ArgumentParser(
-        prog="main.py",
+        prog=os.path.basename(sys.executable) if frozen else "main.py",
         description="Telegram Profanity Analyzer — кто в вашем чате матерится больше?",
-        epilog=EXAMPLES,
+        epilog=EXE_EXAMPLES if frozen else EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
@@ -131,7 +173,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--list-users", action="store_true", help="показать участников чата и выйти")
     parser.add_argument("--demo", action="store_true", help="запустить на встроенном демо-чате (экспорт не нужен)")
-    parser.add_argument("-o", "--out", default="reports", metavar="ПАПКА", help="папка для отчётов (по умолчанию: reports)")
+    parser.add_argument(
+        "-o", "--out", default=None, metavar="ПАПКА",
+        help="папка для отчётов (по умолчанию: reports рядом с программой)",
+    )
     parser.add_argument("--txt", action="store_true", help="сохранить TXT-отчёт")
     parser.add_argument("--html", action="store_true", help="сохранить HTML-отчёт")
     parser.add_argument("--json", dest="json_report", action="store_true", help="сохранить JSON-отчёт")
@@ -237,6 +282,8 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     setup_console(no_color=args.no_color)
+    if not args.out:
+        args.out = default_out_dir()
     stdin_interactive = bool(sys.stdin.isatty())
 
     # --- загрузка экспорта ---
@@ -338,11 +385,19 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     try:
-        return run(argv)
+        code = run(raw_argv)
     except KeyboardInterrupt:
         print(f"\n\n  {C.DIM}Прервано пользователем.{C.RESET}\n")
-        return 130
+        code = 130
+    # exe, запущенный двойным кликом без аргументов: не даём окну закрыться при ошибке
+    if is_frozen() and not raw_argv and code != 0:
+        try:
+            input("\n  Нажми Enter, чтобы закрыть окно…")
+        except Exception:
+            pass
+    return code
 
 
 if __name__ == "__main__":  # pragma: no cover

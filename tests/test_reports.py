@@ -9,6 +9,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from profanity_analyzer import __version__  # noqa: E402
 from profanity_analyzer.analysis import analyze, get_users  # noqa: E402
 from profanity_analyzer.demo import build_demo_export  # noqa: E402
 from profanity_analyzer.html_report import build_html  # noqa: E402
@@ -57,7 +58,7 @@ class TestTxtAndJson(unittest.TestCase):
 
     def test_json_report(self):
         payload = json.loads(build_json(self.result))
-        self.assertEqual(payload["version"], "2.0.0")
+        self.assertEqual(payload["version"], __version__)
         self.assertEqual(payload["chat"]["name"], "Друзья 💀")
         self.assertEqual(payload["totals"]["mat_count"], self.result.total_mat)
         self.assertEqual(payload["totals"]["profane_messages"], self.result.total_profane_messages)

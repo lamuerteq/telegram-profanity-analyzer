@@ -6,9 +6,42 @@
 (в том числе замаскированные), считает статистику по каждому участнику и строит рейтинг
 друзей — от консольной таблицы до красивого HTML-отчёта, который можно скинуть в чат.
 
-Внешние библиотеки не нужны — только Python 3.8+.
+Внешние библиотеки не нужны — только Python 3.8+ (или готовый `.exe`, см. ниже).
 
 ---
+
+## 🚀 Запуск в один клик — Python на компьютере не нужен
+
+Для Windows есть готовый **`TelegramProfanityAnalyzer.exe`**, внутри которого уже упакован Python.
+
+1. Скачай `TelegramProfanityAnalyzer.exe` со страницы
+   **[Releases → v2.1.0](https://github.com/lamuerteq/telegram-profanity-analyzer/releases/latest)**.
+2. Положи `result.json` в ту же папку, где лежит `.exe` (или просто перетащи `result.json`
+   мышкой на `TelegramProfanityAnalyzer.exe`).
+3. Двойной клик по `TelegramProfanityAnalyzer.exe` — и всё.
+
+Что произойдёт:
+
+- если рядом с `.exe` лежит `result.json` — программа сразу его найдёт и покажет список участников;
+- если файла рядом нет — предложит перетащить `result.json` в окно консоли, ввести путь
+  или нажать Enter и посмотреть демо-чат;
+- отчёты сохраняются в папку `reports/` рядом с `.exe` (кнопка `[5]` в меню сама откроет
+  HTML-отчёт в браузере);
+- окно не закроется мгновенно при ошибке — программа попросит нажать Enter.
+
+> **Если Windows покажет SmartScreen** («Система Windows защитила ваш компьютер»): файл
+> не подписан сертификатом (это бесплатный опенсорс), поэтому нажми **«Подробнее» → «Всё равно
+> запустить»**. Проверить целостность можно по файлу `TelegramProfanityAnalyzer.exe.sha256`
+> из релиза: `certutil -hashfile TelegramProfanityAnalyzer.exe SHA256`.
+
+---
+
+## Что нового в v2.1.0
+
+- **Переносимый `.exe` для Windows** в GitHub Releases: запуск двойным кликом без установки Python.
+- В сборке `result.json` ищется рядом с `.exe`, а отчёты по умолчанию сохраняются в `reports/` рядом с ним.
+- Автосборка `.exe` через GitHub Actions при каждом теге `v*` (`build_exe.bat` — для локальной сборки).
+- Приятные мелочи для одного клика: пауза при ошибке, чтобы окно не исчезало.
 
 ## Что нового в v2.0
 
@@ -33,7 +66,7 @@
 
 ---
 
-## Быстрый старт
+## Быстрый старт из исходников
 
 ```bash
 git clone https://github.com/lamuerteq/telegram-profanity-analyzer.git
@@ -46,7 +79,20 @@ python main.py --demo
 python main.py result.json --all --html --open
 ```
 
-На Windows можно просто запустить `start.bat` (двойным кликом) — он сам вызовет Python.
+На Windows с установленным Python можно запустить `start.bat` (двойным кликом) — он сам вызовет Python.
+
+Собрать свой `.exe` из исходников:
+
+```bat
+build_exe.bat
+```
+
+или вручную:
+
+```bash
+pip install pyinstaller
+python -m PyInstaller --noconfirm --clean --onefile --console --name TelegramProfanityAnalyzer main.py
+```
 
 ---
 
@@ -222,7 +268,9 @@ python main.py --demo --all --html --open
 
 ```text
 main.py                      # точка входа
-start.bat                    # запуск двойным кликом в Windows
+start.bat                    # запуск из исходников в Windows (нужен Python)
+build_exe.bat                # сборка TelegramProfanityAnalyzer.exe (PyInstaller)
+.github/workflows/release.yml # автосборка exe и загрузка в Release по тегу v*
 profanity_analyzer/
   cli.py                     # аргументы, меню, сценарии запуска
   console.py                 # цвета, баннер, рейтинг, выбор участников
@@ -244,15 +292,16 @@ tests/                       # автотесты на unittest
 python -m unittest discover -s tests -v
 ```
 
-56 тестов: распознавание обычного мата и обфускаций, защита от ложных срабатываний,
-подсчёт статистики и серий, рейтинг, отчёты, экранирование HTML, CLI и интерактивный режим.
+58 тестов: распознавание обычного мата и обфускаций, защита от ложных срабатываний,
+подсчёт статистики и серий, рейтинг, отчёты, экранирование HTML, CLI, интерактивный режим
+и пути для запуска из собранного `.exe`.
 
 ---
 
 ## Требования
 
-- Python 3.8+
-- Никаких внешних библиотек
+- Python 3.8+ и никаких внешних библиотек — для запуска из исходников
+- Windows 10/11 x64 — для готового `.exe` из Releases (Python не нужен)
 
 Windows, macOS, Linux. В Windows 10+ цвета включаются автоматически; если консоль очень старая —
 используй Windows Terminal или запусти с `--no-color`.

@@ -1,0 +1,66 @@
+name: Build Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build EXE
+        run: python -m PyInstaller --noconfirm --clean --onefile --console --name TelegramProfanityAnalyzer main.py
+
+      - name: Smoke test EXE
+        run: |
+          .\dist\TelegramProfanityAnalyzer.exe --demo --all --no-color --quiet --out dist\smoke --txt --html --json
+          if errorlevel 1 exit /b 1
+          dir dist\smoke
+        shell: cmd
+
+      - name: Prepare checksums
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash "dist\TelegramProfanityAnalyzer.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  TelegramProfanityAnalyzer.exe" | Out-File -FilePath "dist\TelegramProfanityAnalyzer.exe.sha256" -Encoding ascii
+          Get-Content "dist\TelegramProfanityAnalyzer.exe.sha256"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TelegramProfanityAnalyzer-windows
+          path: |
+            dist/TelegramProfanityAnalyzer.exe
+            dist/TelegramProfanityAnalyzer.exe.sha256
+
+      - name: Attach assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Telegram Profanity Analyzer $tag" --generate-notes
+          }
+          gh release upload $tag "dist/TelegramProfanityAnalyzer.exe" "dist/TelegramProfanityAnalyzer.exe.sha256" --clobber

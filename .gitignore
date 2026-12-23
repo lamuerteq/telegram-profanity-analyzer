@@ -5,6 +5,11 @@ chat.json
 messages.json
 export.json
 
+# Сборка exe
+build/
+dist/
+*.spec
+
 # Python
 __pycache__/
 *.py[cod]

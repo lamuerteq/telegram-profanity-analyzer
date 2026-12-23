@@ -187,6 +187,24 @@ class TestCliSubprocess(unittest.TestCase):
             self.assertIn("Вася", out)
 
 
+class TestFrozenPaths(unittest.TestCase):
+    def test_frozen_mode_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe = os.path.join(tmp, "TelegramProfanityAnalyzer.exe")
+            with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(sys, "executable", fake_exe):
+                self.assertTrue(cli.is_frozen())
+                self.assertEqual(cli.app_dir(), tmp)
+                self.assertEqual(cli.default_out_dir(), os.path.join(tmp, "reports"))
+                self.assertEqual(cli.search_bases()[0], tmp)
+            self.assertFalse(cli.is_frozen())
+
+    def test_not_frozen_paths(self):
+        self.assertFalse(cli.is_frozen())
+        self.assertEqual(cli.default_out_dir(), "reports")
+        self.assertEqual(cli.search_bases()[0], os.getcwd())
+        self.assertIn(ROOT, cli.search_bases())
+
+
 class TestInteractive(unittest.TestCase):
     def test_interactive_select_and_save(self):
         with tempfile.TemporaryDirectory() as tmp:
